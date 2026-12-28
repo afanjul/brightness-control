@@ -15,7 +15,7 @@ Medido con `footprint` y `ps` en un MacBook Pro M5 Pro con dos pantallas.
 
 En el monitor externo cambia la retroiluminación real por DDC/CI, el protocolo del propio monitor. No pone una capa oscura encima.
 
-<img src="docs/menu-es.png" width="300" alt="Menú con un control de brillo por pantalla">
+<img src="docs/menu.png" width="512" alt="Menú con un control de brillo por pantalla">
 
 ## Uso
 

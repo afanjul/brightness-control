@@ -15,7 +15,7 @@ Measured with `footprint` and `ps` on a MacBook Pro M5 Pro with two displays.
 
 On external monitors it changes the real backlight over DDC/CI, the monitor's own protocol. It does not draw a dark layer on top.
 
-<img src="docs/menu-en.png" width="352" alt="Menu with a brightness slider for each display">
+<img src="docs/menu.png" width="512" alt="Menu with a brightness slider for each display">
 
 ## Usage
 
