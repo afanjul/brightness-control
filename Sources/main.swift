@@ -14,13 +14,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     ]
 
     func applicationDidFinishLaunching(_: Notification) {
-        UserDefaults.standard.register(defaults: ["step": 0.0625, "hud": true])
+        UserDefaults.standard.register(defaults: ["step": 0.0625, "hud": true, "wakeOnMouse": true])
         item.button?.image = NSImage(systemSymbolName: "sun.max", accessibilityDescription: "Brightness Control")
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
 
         keys.handler = { [weak self] in self?.keyPressed($0, mode: $1) ?? false }
+        night.onActivity = { [weak self] in
+            guard let self else { return }
+            night.end(screens)
+        }
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         keys.start()
         loadScreens()
@@ -114,7 +118,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // Without the keys there would be no way back from a black screen.
         if keys.isActive {
-            add("Apagar pantallas", #selector(turnOff), to: menu).subtitle = "⌘ + bajar brillo. Vuelve con subir brillo"
+            add("Apagar pantallas", #selector(turnOff), to: menu).subtitle = "⌘ + bajar brillo. Vuelven con ⇧ o subir brillo"
             menu.addItem(.separator())
         }
         let stepMenu = NSMenu()
@@ -126,6 +130,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let stepItem = NSMenuItem(title: "Paso por pulsación", action: nil, keyEquivalent: "")
         stepItem.submenu = stepMenu
         menu.addItem(stepItem)
+        add("Encender al mover el ratón", #selector(toggleWakeOnMouse), to: menu).state =
+            UserDefaults.standard.bool(forKey: "wakeOnMouse") ? .on : .off
         add("Mostrar indicador", #selector(toggleHUD), to: menu).state =
             UserDefaults.standard.bool(forKey: "hud") ? .on : .off
         add("Abrir al iniciar sesión", #selector(toggleLogin), to: menu).state =
@@ -179,6 +185,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func turnOff() { night.begin(screens) }
     @objc private func toggleHUD() {
         UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: "hud"), forKey: "hud")
+    }
+    @objc private func toggleWakeOnMouse() {
+        UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: "wakeOnMouse"), forKey: "wakeOnMouse")
     }
     @objc private func toggleLogin() {
         do {
