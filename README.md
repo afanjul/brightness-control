@@ -1,46 +1,82 @@
+<img src="docs/icon.png" width="96" alt="">
+
 # Brightness Control
 
-App de barra de menús para macOS que cambia el brillo de la pantalla donde tienes el ratón, también en monitores externos. Está escrita en Swift, sin dependencias.
+[Español](README.es.md)
 
-En el monitor externo cambia la retroiluminación real por DDC/CI, el protocolo del propio monitor. No pone una capa oscura encima.
+A very light, native macOS menu bar app that changes the brightness of the display under the pointer, external monitors included.
 
-## Uso
+- **Native Swift.** AppKit and system frameworks only. No Electron, no dependencies, under 800 lines.
+- **14 MB of memory** in the background, about 26 MB once you have opened the menu.
+- **0 % CPU when idle.** It reacts to keys and never polls.
+- **560 KB on disk**, and most of that is the icon.
 
-| Teclas | Qué hace |
+Measured with `footprint` and `ps` on a MacBook Pro M5 Pro with two displays.
+
+On external monitors it changes the real backlight over DDC/CI, the monitor's own protocol. It does not draw a dark layer on top.
+
+<img src="docs/menu-en.png" width="352" alt="Menu with a brightness slider for each display">
+
+## Usage
+
+| Keys | What they do |
 |---|---|
-| Subir o bajar brillo | Cambia la pantalla donde está el ratón |
-| ⇧⌥ + subir o bajar brillo | Igual, con un paso cuatro veces menor |
-| Bajar brillo en un monitor externo que ya está a 0, 4 veces seguidas o 1,2 s mantenida | Apaga solo ese monitor. Vuelve con subir brillo, con el ratón en él, o con su control del menú |
-| ⌘ + bajar brillo | Apaga todas las pantallas. El Mac sigue trabajando |
-| ⇧ o subir brillo, con las pantallas apagadas | Las enciende con el brillo que tenían, mínimo 10 % |
+| Brightness up or down | Change the display under the pointer |
+| ⇧⌥ + brightness up or down | Same, with a step four times smaller |
+| Brightness down on an external monitor already at 0, 4 quick presses or held for 1.2 s | Turn off only that monitor. Brightness up with the pointer on it, or its slider in the menu, turns it back on |
+| ⌘ + brightness down | Turn every display off. The Mac keeps working |
+| ⇧ or brightness up, with the displays off | Turn them back on at their previous brightness, 10 % at least |
 
-Con las pantallas apagadas también vale mover el ratón, salvo que lo desactives en el menú. Un roce no basta, y la app ignora el ratón y el teclado que simulan otros programas.
+Moving the mouse also turns the displays back on, unless you disable that in the menu. A nudge is not enough, and the app ignores mouse and keyboard events posted by other programs.
 
-En el menú hay un control deslizante por pantalla, el tamaño del paso, el indicador en pantalla y la opción de abrir la app al iniciar sesión.
+The menu also sets the step size, the on-screen indicator and whether the app opens at login. It is in English, or in Spanish if your Mac is.
 
-Con las pantallas apagadas, la app impide que el Mac se suspenda por inactividad. No bloquea la sesión, y cerrar la tapa sí puede suspenderlo.
+While the displays are off, the app stops the Mac from sleeping when idle. It does not lock the session, and closing the lid can still put the Mac to sleep.
 
-## Instalación
+## Compatibility
 
-Necesitas un Mac con Apple Silicon, macOS 15 o posterior y Xcode.
+Tested only on a MacBook Pro M5 Pro with an HP Z22n G2. Nothing in the code is specific to that monitor.
+
+| Display | Expected result |
+|---|---|
+| External monitor with DDC/CI | Should work. Some monitors have DDC/CI disabled in their own menu |
+| Built-in panel | Works. macOS handles its brightness keys |
+| Apple monitors | Should work, through the same Apple API as the built-in panel |
+| TVs | Many have no DDC/CI |
+| DisplayLink, and some hubs, docks and adapters | They often block DDC/CI |
+| Built-in HDMI port on M1 and some M2 Macs | Known not to pass DDC/CI. Use USB-C |
+
+Intel Macs are not supported.
+
+**Turning a monitor off depends on the model.** Some may ignore the order, and some may stay off until you press their power button. Try it once while you are at the desk before relying on it overnight.
+
+If you try another monitor, open an issue and say how it went.
+
+## Install
+
+You need an Apple Silicon Mac, macOS 15 or later, and Xcode or its Command Line Tools (`xcode-select --install`).
 
 ```sh
+git clone https://github.com/afanjul/brightness-control.git
+cd brightness-control
 ./build.sh install
 ```
 
-Luego activa Brightness Control en Ajustes del Sistema > Privacidad y seguridad > Accesibilidad. Sin ese permiso funciona el menú, pero no las teclas.
+Then enable Brightness Control in System Settings > Privacy & Security > Accessibility. Without that permission the menu works, but the keys do not.
 
-`build.sh` firma con tu certificado "Apple Development" si tienes uno. Sin certificado, macOS vuelve a pedir el permiso en cada compilación.
+`build.sh` signs with your "Apple Development" certificate if you have one. Without it, macOS asks for the permission again after every build.
 
-Cierra antes MonitorControl o cualquier otra app que capture las teclas de brillo.
+Quit MonitorControl, or any other app that captures the brightness keys, before you start.
 
-## Cómo funciona
+## How it works
 
-- `DDC.swift` habla con el monitor por I2C, en la dirección `0x37`. El brillo es el código `0x10` y el encendido el `0xD6`. Usa funciones privadas de IOKit, así que una versión futura de macOS podría romperlo.
-- `Screen.swift` representa cada pantalla. En la interna usa DisplayServices, la API privada de Apple.
-- `Keys.swift` captura las teclas de brillo, también F14 y F15, que es lo que envían teclados como el Logitech K760. Para verlas, la app recibe todas las pulsaciones, pero solo mira esas teclas y no guarda ninguna. Si macOS recibió la pulsación, también recibe el momento en que sueltas la tecla. Sin eso, el Centro de Control repite la tecla sin parar.
-- `Night.swift` apaga las pantallas y recupera el brillo anterior, incluso si la app se cerró a oscuras.
+- `DDC.swift` talks to the monitor over I2C at address `0x37`. Brightness is code `0x10` and power is `0xD6`. It uses private IOKit functions, so a future macOS version could break it.
+- `Screen.swift` represents each display. For the built-in panel it uses DisplayServices, Apple's private API.
+- `Keys.swift` captures the brightness keys, plus F14 and F15, which keyboards such as the Logitech K760 send instead. To see them the app receives every key press, but it only looks at those keys and stores none. If macOS got the key press, it also gets the release. Otherwise Control Center repeats the key forever.
+- `Night.swift` turns the displays off and restores their brightness, even if the app was killed in the dark.
 
-Solo la he probado con un MacBook Pro M5 Pro y un HP Z22n G2.
+To change the icon, edit `scripts/make-icon.swift` and run `swift scripts/make-icon.swift`.
 
-Para cambiar el icono, edita `scripts/make-icon.swift` y ejecútalo con `swift scripts/make-icon.swift`.
+## License
+
+[MIT](LICENSE)

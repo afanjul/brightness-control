@@ -10,7 +10,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let night = Night()
     private var wakeUp = false
     private let steps: [(title: String, value: Double)] = [
-        ("2 %", 0.02), ("5 %", 0.05), ("6,25 % (como macOS)", 0.0625), ("10 %", 0.10),
+        ("2 %", 0.02), ("5 %", 0.05), (String(localized: "6.25 % (like macOS)"), 0.0625), ("10 %", 0.10),
     ]
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -117,12 +117,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         if !keys.isActive {
-            add("Permitir teclas de brillo…", #selector(openAccessibility), to: menu)
+            add(String(localized: "Allow brightness keys…"), #selector(openAccessibility), to: menu)
             menu.addItem(.separator())
         }
         // Without the keys there would be no way back from a black screen.
         if keys.isActive {
-            add("Apagar pantallas", #selector(turnOff), to: menu).subtitle = "⌘ + bajar brillo. Vuelven con ⇧ o subir brillo"
+            add(String(localized: "Turn displays off"), #selector(turnOff), to: menu).subtitle =
+                String(localized: "⌘ + brightness down. ⇧ turns them back on")
             menu.addItem(.separator())
         }
         let stepMenu = NSMenu()
@@ -131,17 +132,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             entry.representedObject = step.value
             entry.state = UserDefaults.standard.double(forKey: "step") == step.value ? .on : .off
         }
-        let stepItem = NSMenuItem(title: "Paso por pulsación", action: nil, keyEquivalent: "")
+        let stepItem = NSMenuItem(title: String(localized: "Step per key press"), action: nil, keyEquivalent: "")
         stepItem.submenu = stepMenu
         menu.addItem(stepItem)
-        add("Encender al mover el ratón", #selector(toggleWakeOnMouse), to: menu).state =
+        add(String(localized: "Turn on when the mouse moves"), #selector(toggleWakeOnMouse), to: menu).state =
             UserDefaults.standard.bool(forKey: "wakeOnMouse") ? .on : .off
-        add("Mostrar indicador", #selector(toggleHUD), to: menu).state =
+        add(String(localized: "Show indicator"), #selector(toggleHUD), to: menu).state =
             UserDefaults.standard.bool(forKey: "hud") ? .on : .off
-        add("Abrir al iniciar sesión", #selector(toggleLogin), to: menu).state =
+        add(String(localized: "Open at login"), #selector(toggleLogin), to: menu).state =
             SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Salir", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: String(localized: "Quit"), action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
 
     func menuDidClose(_: NSMenu) { screens.forEach { $0.onChange = nil } }
@@ -169,8 +170,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let screen else { return }
             slider?.isEnabled = screen.isReady
             slider?.doubleValue = screen.level
-            let state = !screen.isReady ? "sin respuesta DDC/CI"
-                : screen.isOff ? "apagado" : "\(Int((screen.level * 100).rounded())) %"
+            let state = !screen.isReady ? String(localized: "no DDC/CI reply")
+                : screen.isOff ? String(localized: "off") : "\(Int((screen.level * 100).rounded())) %"
             label?.stringValue = "\(screen.name): \(state)"
         }
         update()

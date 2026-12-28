@@ -9,7 +9,7 @@ APP="build/$NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Resources/Info.plist "$APP/Contents/"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp -R Resources/AppIcon.icns Resources/es.lproj "$APP/Contents/Resources/"
 swiftc -swift-version 5 -Osize -whole-module-optimization -target arm64-apple-macos15.0 \
     -import-objc-header Sources/Private.h Sources/*.swift \
     -framework IOKit -framework CoreDisplay -Xlinker -dead_strip \
