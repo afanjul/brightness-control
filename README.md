@@ -10,6 +10,7 @@ En el monitor externo cambia la retroiluminación real por DDC/CI, el protocolo 
 |---|---|
 | Subir o bajar brillo | Cambia la pantalla donde está el ratón |
 | ⇧⌥ + subir o bajar brillo | Igual, con un paso cuatro veces menor |
+| Bajar brillo en un monitor externo que ya está a 0, 4 veces seguidas o 1,2 s mantenida | Apaga solo ese monitor. Vuelve con subir brillo, con el ratón en él, o con su control del menú |
 | ⌘ + bajar brillo | Apaga todas las pantallas. El Mac sigue trabajando |
 | ⇧ o subir brillo, con las pantallas apagadas | Las enciende con el brillo que tenían, mínimo 10 % |
 

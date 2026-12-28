@@ -11,7 +11,7 @@ final class Keys {
         case night
     }
     /// Called on key down and on repeats; direction is +1 or -1.
-    var handler: (_ direction: Double, _ mode: Mode) -> Bool = { _, _ in false }
+    var handler: (_ direction: Double, _ mode: Mode, _ isRepeat: Bool) -> Bool = { _, _, _ in false }
 
     /// What happened to the press in progress, per key code.
     private struct Press {
@@ -57,7 +57,7 @@ final class Keys {
 
         var press = presses[code] ?? Press()
         if key.isRepeat, press.owesKeyUp { return false }
-        let handled = handleDown(key.direction, NSEvent.ModifierFlags(rawValue: UInt(event.flags.rawValue)))
+        let handled = handleDown(key, NSEvent.ModifierFlags(rawValue: UInt(event.flags.rawValue)))
         // A press that started here stays here, even if the pointer moves to another display.
         press.swallowed = handled || (key.isRepeat && press.swallowed)
         if !press.swallowed { press.owesKeyUp = true }
@@ -90,7 +90,7 @@ final class Keys {
                    isRepeat: key.data1 & 1 == 1)
     }
 
-    private func handleDown(_ direction: Double, _ flags: NSEvent.ModifierFlags) -> Bool {
+    private func handleDown(_ key: Key, _ flags: NSEvent.ModifierFlags) -> Bool {
         let modifiers = flags.intersection([.shift, .option, .command, .control])
         let mode: Mode
         switch modifiers {
@@ -99,6 +99,6 @@ final class Keys {
         case .command: mode = .night
         default: return false
         }
-        return handler(direction, mode)
+        return handler(key.direction, mode, key.isRepeat)
     }
 }

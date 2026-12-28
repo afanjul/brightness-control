@@ -20,7 +20,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         item.menu = menu
 
-        keys.handler = { [weak self] in self?.keyPressed($0, mode: $1) ?? false }
+        keys.handler = { [weak self] in self?.keyPressed($0, mode: $1, isRepeat: $2) ?? false }
         night.onActivity = { [weak self] in
             guard let self else { return }
             night.end(screens)
@@ -52,8 +52,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_: Notification) {
-        guard night.isOn else { return }
-        night.end(screens)
+        if night.isOn {
+            night.end(screens)
+        } else {
+            // Without the app there is no key left to turn it back on.
+            for screen in screens where screen.isOff { screen.turnOn(level: max(0.1, screen.level)) }
+        }
         screens.forEach { $0.flush() }
     }
 
@@ -75,7 +79,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Takes over only when the pointer is on a DDC monitor. Elsewhere macOS handles the key itself.
-    private func keyPressed(_ direction: Double, mode: Keys.Mode) -> Bool {
+    private func keyPressed(_ direction: Double, mode: Keys.Mode, isRepeat: Bool) -> Bool {
         // In the dark any "brightness up" brings everything back, with or without Command.
         if night.isOn {
             if direction > 0 { night.end(screens) }
@@ -94,13 +98,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // While the menu is open its slider already shows the change.
         if screen.onChange == nil {
             screen.onChange = { [weak self, weak screen] in
-                guard let self, let screen, screen.isReady, UserDefaults.standard.bool(forKey: "hud")
+                guard let self, let screen, screen.isReady, !screen.isOff, UserDefaults.standard.bool(forKey: "hud")
                 else { return }
                 hud.show(screen.level, on: screen.id)
             }
         }
         let step = UserDefaults.standard.double(forKey: "step")
-        screen.nudge(direction * (mode == .fine ? step / 4 : step))
+        screen.nudge(direction * (mode == .fine ? step / 4 : step), isRepeat: isRepeat)
         return true
     }
 
@@ -165,9 +169,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let screen else { return }
             slider?.isEnabled = screen.isReady
             slider?.doubleValue = screen.level
-            label?.stringValue = screen.isReady
-                ? "\(screen.name): \(Int((screen.level * 100).rounded())) %"
-                : "\(screen.name): sin respuesta DDC/CI"
+            let state = !screen.isReady ? "sin respuesta DDC/CI"
+                : screen.isOff ? "apagado" : "\(Int((screen.level * 100).rounded())) %"
+            label?.stringValue = "\(screen.name): \(state)"
         }
         update()
         screen.onChange = update

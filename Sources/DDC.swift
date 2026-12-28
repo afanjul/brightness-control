@@ -42,11 +42,21 @@ final class DDC {
         return nil
     }
 
-    /// Reads brightness and calls back on the main queue, with nil if the monitor does not answer.
-    func read(_ completion: @escaping ((current: UInt16, max: UInt16)?) -> Void) {
+    struct State {
+        let current: UInt16
+        let max: UInt16
+        /// Nil if not asked for, or if the monitor has no power control.
+        let isOff: Bool?
+    }
+
+    /// Reads the monitor and calls back on the main queue, with nil if it does not answer.
+    func read(power: Bool, _ completion: @escaping (State?) -> Void) {
         queue.async {
-            let value = self.readNow(Self.luminance)
-            DispatchQueue.main.async { completion(value) }
+            let state = self.readNow(Self.luminance).map { value in
+                State(current: value.current, max: value.max,
+                      isOff: power ? self.readNow(Self.power).map { $0.current != 1 } : nil)
+            }
+            DispatchQueue.main.async { completion(state) }
         }
     }
 
@@ -73,10 +83,10 @@ final class DDC {
     func flush() { queue.sync {} }
 
     private func setPowerNow(_ on: Bool) -> Bool {
-        guard on || readNow(Self.power) != nil else { return false }
         let target: UInt16 = on ? 1 : 4
-        // Turning on matters more than being quick, so it insists for longer.
-        for _ in 0..<(on ? 10 : 3) {
+        // While it switches, a monitor may ignore an order or answer late, so ask again.
+        // Staying dark is the worse failure: turning on gets more attempts.
+        for _ in 0..<(on ? 10 : 6) {
             _ = send([0x03, Self.power, 0, UInt8(target)])
             usleep(200_000)
             if readNow(Self.power)?.current == target { return true }
@@ -109,7 +119,9 @@ final class DDC {
             usleep(Self.gap)
             var r = [UInt8](repeating: 0, count: 11)
             guard IOAVServiceReadI2C(service, Self.chip, 0, &r, 11) == KERN_SUCCESS,
-                  r[0..<10].reduce(0x50, ^) == r[10],
+                  // The first byte sometimes arrives corrupt with a valid reply behind it, so the
+                  // checksum uses the value the standard fixes for it, 0x6E.
+                  r[1..<10].reduce(0x50 ^ 0x6E, ^) == r[10],
                   r[2] == 0x02, r[3] == 0, r[4] == code else { continue }
             let max = UInt16(r[6]) << 8 | UInt16(r[7])
             if max > 0 { return (UInt16(r[8]) << 8 | UInt16(r[9]), max) }
